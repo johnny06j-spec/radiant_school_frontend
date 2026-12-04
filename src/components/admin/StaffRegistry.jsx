@@ -100,7 +100,6 @@ const StaffRegistry = ({ selectedCampus = 'All Campuses' }) => {
         'Biology',
         'Chemistry',
         'Physics',
-        'Economics',
         'Animal Husbandry',
         'Livestock Management',
         'Agriculture',
