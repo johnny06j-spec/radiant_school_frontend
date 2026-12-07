@@ -91,7 +91,8 @@ const StaffRegistry = ({ selectedCampus = 'All Campuses' }) => {
         'Garment Making',
         'Phonics',
         'Yoruba',
-        'French'
+        'French',
+        'Computer'
       ];
     }
 
@@ -112,7 +113,8 @@ const StaffRegistry = ({ selectedCampus = 'All Campuses' }) => {
         'Literature',
         'Christian Religious Studies (C.R.S)',
         'Yoruba',
-        'History'
+        'History',
+        'Computer'
       ];
     }
 
