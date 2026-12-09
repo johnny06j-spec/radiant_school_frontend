@@ -184,7 +184,7 @@ const ReadyResultsModule = ({ profile: initialProfile }) => {
         const studentsRes = await axiosInstance.get('/students', { 
           params: { 
             assignedClass: selectedClass,
-            campus: profile?.campus || 'Emerald Campus' // 🔒 Campus Filter
+            campus: profile?.campus || 'Emerald Campus'
           } 
         }).catch(() => null);
 
@@ -205,7 +205,7 @@ const ReadyResultsModule = ({ profile: initialProfile }) => {
               subjectName: profile?.subjectAllocations?.[0]?.subjectName || 'ENGLISH', 
               term: activeTerm, 
               session: activeSession,
-              campus: profile?.campus || 'Emerald Campus' // 🔒 Campus Filter
+              campus: profile?.campus || 'Emerald Campus'
             }
           }).catch(() => null);
 
@@ -253,7 +253,7 @@ const ReadyResultsModule = ({ profile: initialProfile }) => {
             className: selectedClass, 
             term: activeTerm, 
             session: activeSession,
-            campus: profile?.campus || 'Emerald Campus', // 🔒 Campus Filter
+            campus: profile?.campus || 'Emerald Campus',
             admissionNo: selectedStudent?.admissionNo !== 'N/A' ? selectedStudent?.admissionNo : undefined,
             studentName: selectedStudent?.name
           }
@@ -261,9 +261,28 @@ const ReadyResultsModule = ({ profile: initialProfile }) => {
 
         if (res.data?.success) {
           const { review, subjects, overallAverage } = res.data.data;
+          const isSSS = /^SSS/i.test(selectedClass.trim());
+          const rawSubjects = subjects || [];
+          const filteredSubjects = isSSS
+            ? rawSubjects.filter((s) => Number(s.totalScore ?? s.total ?? 0) > 0)
+            : rawSubjects;
+
+          const computedAvg = isSSS
+            ? (filteredSubjects.length > 0
+                ? Number(
+                    (
+                      filteredSubjects.reduce(
+                        (acc, s) => acc + Number(s.averageScore ?? s.totalScore ?? s.total ?? 0),
+                        0
+                      ) / filteredSubjects.length
+                    ).toFixed(2)
+                  )
+                : 0)
+            : (overallAverage || 0);
+
           setReviewData(review);
-          setSubjectScores(subjects || []);
-          setOverallAverage(overallAverage || 0);
+          setSubjectScores(filteredSubjects);
+          setOverallAverage(computedAvg);
 
           if (review?.characterDevelopment && Object.keys(review.characterDevelopment).length > 0) {
             setCharacterDev(prev => ({ ...prev, ...review.characterDevelopment }));
@@ -299,7 +318,7 @@ const ReadyResultsModule = ({ profile: initialProfile }) => {
         schoolSection: profile?.schoolSection,
         term: activeTerm,
         session: activeSession,
-        campus: profile?.campus || 'Emerald Campus', // 🔒 Campus Included
+        campus: profile?.campus || 'Emerald Campus',
         characterDevelopment: characterDev,
         practicalSkills,
         teacherRemark,
@@ -336,7 +355,10 @@ const ReadyResultsModule = ({ profile: initialProfile }) => {
   const isReadOnly = !isOfficialClassTeacherForSelectedClass || isSubmitted;
   const showCumulative = activeTerm !== 'First Term';
 
-  const computedOverall = getOverallGradeAndRemark(overallAverage, profile?.schoolSection);
+  const effectiveSection = /^SSS|^JSS/i.test(selectedClass.trim())
+    ? 'SECONDARY'
+    : (profile?.schoolSection || 'SECONDARY');
+  const computedOverall = getOverallGradeAndRemark(overallAverage, effectiveSection);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
@@ -421,7 +443,7 @@ const ReadyResultsModule = ({ profile: initialProfile }) => {
       <div style={{ backgroundColor: '#070c14', border: '1px solid #1e293b', borderRadius: '12px', padding: '12px 14px', width: '100%', overflow: 'hidden' }}>
         
         <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', gap: '10px' }}>
-          <h3 style={{ margin: 0, fontSize: '13px', color: '#60a5fa', textTransform: 'uppercase' }}>SUBJECTS & SCORES ({profile?.schoolSection || 'PRIMARY'})</h3>
+          <h3 style={{ margin: 0, fontSize: '13px', color: '#60a5fa', textTransform: 'uppercase' }}>SUBJECTS & SCORES ({effectiveSection})</h3>
           
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: 'bold', color: '#c084fc' }}>
             <span style={{ whiteSpace: 'nowrap' }}>
@@ -472,7 +494,10 @@ const ReadyResultsModule = ({ profile: initialProfile }) => {
               </thead>
               <tbody>
                 {subjectScores.map((row, idx) => {
-                  const evaluated = getOverallGradeAndRemark(row.totalScore, profile?.schoolSection);
+                  const evaluated = getOverallGradeAndRemark(
+                    showCumulative ? (row.averageScore ?? row.totalScore) : row.totalScore,
+                    effectiveSection
+                  );
                   return (
                     <tr key={idx} style={{ borderBottom: '1px solid #1e293b' }}>
                       <td style={{ padding: '8px 6px', fontWeight: 'bold', color: '#fff', fontSize: '11px' }}>{row.subject}</td>
