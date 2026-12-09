@@ -160,7 +160,7 @@ const ExecutiveReviewDesk = ({ currentUser }) => {
     }
   }, [selectedClass, term, session, statusFilter, systemConfigLoaded, activeCampus]);
 
-  // 3. LOAD SINGLE STUDENT FULL REVIEW WITH CAMPUS BINDING
+  // 3. LOAD SINGLE STUDENT FULL REVIEW WITH CAMPUS BINDING & SSS ZERO-SCORE FILTER
   const handleSelectStudent = async (student) => {
     setActiveStudent(student);
     setLoading(true);
@@ -170,8 +170,40 @@ const ExecutiveReviewDesk = ({ currentUser }) => {
         `/teachers/review-single?studentId=${student._id}&className=${encodeURIComponent(selectedClass)}&term=${encodeURIComponent(term)}&session=${encodeURIComponent(session)}&campus=${encodeURIComponent(activeCampus)}`
       );
       if (res.data?.success) {
-        setSingleReview(res.data.data);
-        const review = res.data.data.review || {};
+        const rawData = res.data.data;
+        const isSSS = /^SSS/i.test(selectedClass.trim());
+        const isFirstTerm = term.trim().toLowerCase() === 'first term';
+
+        const filteredSubjects = (rawData.subjects || []).filter((sub) => {
+          if (!isSSS) return true;
+          const total = Number(sub.totalScore ?? sub.total) || (
+            (Number(sub.ca1 ?? sub.test1) || 0) +
+            (Number(sub.ca2 ?? sub.test2) || 0) +
+            (Number(sub.project ?? sub.proj) || 0) +
+            (Number(sub.exam) || 0)
+          );
+          return total > 0;
+        });
+
+        const sum = filteredSubjects.reduce((acc, sub) => {
+          const total = Number(sub.totalScore ?? sub.total) || 0;
+          const bf = Number(sub.broughtForward ?? sub.cumBF) || 0;
+          const avg = (!isFirstTerm && bf > 0) ? Math.round(((total + bf) / 2) * 100) / 100 : total;
+          return acc + (Number(sub.averageScore) || avg);
+        }, 0);
+
+        const cleanOverallAvg = filteredSubjects.length > 0
+          ? Math.round((sum / filteredSubjects.length) * 100) / 100
+          : 0;
+
+        setSingleReview({
+          ...rawData,
+          subjects: filteredSubjects,
+          overallAverage: cleanOverallAvg,
+          subjectCount: filteredSubjects.length
+        });
+
+        const review = rawData.review || {};
         setPrincipalRemark(review.principalRemark || 'Satisfactory academic performance. Keep it up.');
         setPromotionDecision(review.promotionDecision && review.promotionDecision !== 'N/A' ? review.promotionDecision : 'PROMOTED');
       }
@@ -189,39 +221,50 @@ const ExecutiveReviewDesk = ({ currentUser }) => {
     setSuccessMsg('');
 
     const isFirstTerm = term.trim().toLowerCase() === 'first term';
+    const isSSS = /^SSS/i.test(selectedClass.trim());
     const rawSubjects = singleReview?.subjects || [];
 
     let cumulativeSum = 0;
     let subjectCount = 0;
 
-    const formattedSubjects = rawSubjects.map((sub) => {
-      const ca1 = Number(sub.ca1 ?? sub.test1 ?? sub.ca1Score ?? 0);
-      const ca2 = Number(sub.ca2 ?? sub.test2 ?? sub.ca2Score ?? 0);
-      const proj = Number(sub.project ?? sub.proj ?? sub.projectScore ?? 0);
-      const exam = Number(sub.exam ?? sub.examScore ?? 0);
-      const totalScore = Number(sub.totalScore) || (ca1 + ca2 + (!isHM ? proj : 0) + exam);
-      const bf = Number(sub.broughtForward ?? sub.cumBF ?? 0);
+    const formattedSubjects = rawSubjects
+      .filter((sub) => {
+        if (!isSSS) return true;
+        const ca1 = Number(sub.ca1 ?? sub.test1 ?? sub.ca1Score ?? 0);
+        const ca2 = Number(sub.ca2 ?? sub.test2 ?? sub.ca2Score ?? 0);
+        const proj = Number(sub.project ?? sub.proj ?? sub.projectScore ?? 0);
+        const exam = Number(sub.exam ?? sub.examScore ?? 0);
+        const totalScore = Number(sub.totalScore) || (ca1 + ca2 + (!isHM ? proj : 0) + exam);
+        return totalScore > 0;
+      })
+      .map((sub) => {
+        const ca1 = Number(sub.ca1 ?? sub.test1 ?? sub.ca1Score ?? 0);
+        const ca2 = Number(sub.ca2 ?? sub.test2 ?? sub.ca2Score ?? 0);
+        const proj = Number(sub.project ?? sub.proj ?? sub.projectScore ?? 0);
+        const exam = Number(sub.exam ?? sub.examScore ?? 0);
+        const totalScore = Number(sub.totalScore) || (ca1 + ca2 + (!isHM ? proj : 0) + exam);
+        const bf = Number(sub.broughtForward ?? sub.cumBF ?? 0);
 
-      const averageScore = (!isFirstTerm && bf > 0)
-        ? Math.round(((totalScore + bf) / 2) * 100) / 100
-        : totalScore;
+        const averageScore = (!isFirstTerm && bf > 0)
+          ? Math.round(((totalScore + bf) / 2) * 100) / 100
+          : totalScore;
 
-      cumulativeSum += averageScore;
-      subjectCount++;
+        cumulativeSum += averageScore;
+        subjectCount++;
 
-      return {
-        subject: sub.subject || sub.subjectName,
-        ca1,
-        ca2,
-        project: proj,
-        exam,
-        totalScore,
-        broughtForward: bf,
-        averageScore,
-        grade: getGrade(averageScore, isHM),
-        remark: sub.remark || 'SATISFACTORY'
-      };
-    });
+        return {
+          subject: sub.subject || sub.subjectName,
+          ca1,
+          ca2,
+          project: proj,
+          exam,
+          totalScore,
+          broughtForward: bf,
+          averageScore,
+          grade: getGrade(averageScore, isHM),
+          remark: sub.remark || 'SATISFACTORY'
+        };
+      });
 
     const calculatedOverallAvg = subjectCount > 0
       ? Math.round((cumulativeSum / subjectCount) * 100) / 100
@@ -438,7 +481,7 @@ const ExecutiveReviewDesk = ({ currentUser }) => {
                   style={{ 
                     display: 'flex', 
                     alignItems: 'center', 
-                    justify: 'space-between', 
+                    justifyContent: 'space-between', 
                     padding: '10px 12px', 
                     borderRadius: '8px', 
                     backgroundColor: isSelected ? 'rgba(37, 99, 235, 0.18)' : '#030712', 
