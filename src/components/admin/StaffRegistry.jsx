@@ -92,7 +92,8 @@ const StaffRegistry = ({ selectedCampus = 'All Campuses' }) => {
         'Phonics',
         'Yoruba',
         'French',
-        'Computer'
+        'Computer',
+        'Physical & Vocational Studies'
       ];
     }
 
