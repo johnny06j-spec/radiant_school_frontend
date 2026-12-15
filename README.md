@@ -1,16 +1,80 @@
-# React + Vite
+# Radiant School Management System (Frontend)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A full-stack web platform for managing school operations: student records, enrolment, academic workflows and school-fee payments. Currently serves 345 registered students across multiple campuses.
 
-Currently, two official plugins are available:
+**Live portal:** http://portal.radiantintellectualscollege.com/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The school's public website is a separate project: https://www.radiantintellectualscollege.com/
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- JWT authentication with role-based access (Admin, Teacher, Student)
+- Student records, enrolment and academic workflows
+- School-fee payments with Paystack, including server-side webhook verification, payment tracking and fee summaries
+- Student passport-photo upload with Cloudinary
+- Multi-campus support with an admin campus switcher
+- Parent accounts that can link and switch between several children
+- Receipt ledger with downloadable school-branded receipts, and an admin tool to verify payments by receipt number or transaction reference
+- Light and dark mode, mobile-friendly layout
 
-## Expanding the ESLint configuration
+## Tech Stack
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Layer | Tools |
+| --- | --- |
+| Frontend | React, JavaScript, HTML, CSS |
+| Backend | Node.js, Express.js, REST API |
+| Database | MongoDB |
+| Services | Paystack, Cloudinary |
+| Deployment | Vercel (frontend), Render (backend) |
+
+## Screenshots
+
+**Admin dashboard and student portal**
+
+![Admin dashboard](screenshots/admin-dashboard.png) ![Student portal](screenshots/student-portal.png)
+
+**Fee breakdown and Paystack payment**
+
+![Fee breakdown](screenshots/fee-breakdown.png) ![Payment summary](screenshots/payment-summary.png)
+
+**Admin payment verification**
+
+![Payment verification](screenshots/payment-verification.png)
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18 or later
+- The backend API running or deployed: https://github.com/johnny06j-spec/radiant_school_backend
+
+### Installation
+
+```bash
+git clone https://github.com/johnny06j-spec/radiant_school_frontend.git
+cd radiant_school_frontend
+npm install
+```
+
+### Environment variables
+
+Create a `.env` file in the project root with the address of the backend API. Use the exact variable name your code reads (it must start with `VITE_`).
+
+```
+VITE_API_URL=https://your-backend-url/api
+```
+
+### Run the app
+
+```bash
+npm run dev
+```
+
+## Related Repositories
+
+- Frontend: https://github.com/johnny06j-spec/radiant_school_frontend
+- Backend: https://github.com/johnny06j-spec/radiant_school_backend
+
+## Author
+
+Johnny | johnny06j@gmail.com | https://github.com/johnny06j-spec
